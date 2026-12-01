@@ -10,6 +10,11 @@
 - **zdpos `git grep` 固定排除**：`':!protected/tests/coverage'`（coverage HTML 有進版控，會灌爆結果）、`':!*.min.js'`。
 - **detect_changes 用 CLI**：`node .gitnexus/run.cjs detect-changes --scope compare --base-ref master --repo .`；MCP 版在本 repo 輸出常超過上限。
 - **gitnexus impact / detect_changes 對「分支新增 / 未提交」符號不可信**：index 以已提交碼基為基準。branch 新增的類別 / 方法（如未 merge feature branch 的 `MenuAccessPolicy::decide`）→ `gitnexus_impact` 回 "not found"；未提交 hunk 的行號偏移會讓 `detect_changes` 誤映到鄰近舊符號（曾把 `Controller::checkPermission` 改動誤報為 `getStation` / purchase flow、給假 risk 評級）。對 branch-new / uncommitted 符號改用 `cx references --name X` 求 caller，勿信 impact / detect_changes 的 blast radius 與 risk。
+- **Grep 工具可能不存在**：改用 Bash `git -C <repo> grep -n PATTERN -- <dir>`（遞迴搜尋把目錄放在 `--` 後）。
+- **Read 先於 Edit**：Edit 前必先 Read 該檔；遇「modified since read」須重新 Read 再 Edit。
+- **不在前景 `sleep N && poll`**：等待用 `run_in_background` 或 Monitor。
+- **`git add` 只給明確檔案路徑**：禁用 `-A`、`.`、目錄。
+- **bash-guard 指令寫法**：git 放在指令第一個字並用 `git -C <字面路徑>`，前面不接 `cd ... &&`；目標用字面檔案路徑，不用萬用字元或 `$VAR`。
 - **Sub-agent prompt template**: zdpos has a local copy at `.claude/docs/subagent-prompt-template.md` with project-specific source-reading boilerplate (DDD layer paths, Yii framework path, MySQL container) — paste the relevant block into every Explore / specialist agent prompt.
 
 ## Cross-references

@@ -26,6 +26,9 @@
 - ⚠️ DEV 主機**非乾淨 sandbox**（600+ 庫含真實商家 PII）→ **永遠不要 `*.*` grant、不要省略 `MYSQL_DB` 開全庫**；擴範圍只補對應 GRANT。UAT/PROD 共用實例風險更高，同一原則加倍適用。
 - multi-DB 模式下 `DATABASE()` 為 null → 查詢**必帶 schema 前綴**（`zdpos_dev_2.<table>` / `zdpos_demo218.<table>`），否則報 no database selected。
 - 工具須**重啟 session** 後才掛載（scope local 可跨重啟存活）。
+- **不猜表名／欄位名**：本 session 尚未看過的表，先 `SHOW COLUMNS FROM <db>.<table>`（或 `DESCRIBE`）再寫查詢，且只選明列欄位（見下方「含帳密欄位的表」）。猜名造成 `Unknown column 'sales_total'`、`Table 'zdpos_dev.employee' doesn't exist` 等錯誤（35 個 session 共 97 次）。
+- **`max_user_connections` 額度滿**：停止平行查詢，改一次一條；不要重試同一批。
+- **`SELECT command denied`（`claude_ro`）**：回報「該表為存取缺口」，不要改猜另一張表重試。
 - 📝 線上問題與 Bug 調查的唯讀權限調製 SOP，請見 [Playbook：MCP 資料庫唯讀權限調製與線上問題排查 SOP](../../../../docs/operations/playbooks/mcp-database-investigation-grant.md)。
 
 ### DEV 設定寫入（`system_config` 等測試前提；2026-11-19 實測）
