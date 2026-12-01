@@ -73,6 +73,15 @@ POS_GUARD_ISOLATED=<核准清單檔> bash $G $S isolated-ok sb84         # 隔�
 - 同一核准清單行可重複 `void-ok`（每次登記一次使用），靠流程約束。
 
 
+## 本機 QA 前置：確認瀏覽器載入的是工作樹版本
+
+| 改動位置 | 前置動作 | 原因 |
+|---|---|---|
+| `protected/extensions/*/assets/**` | `touch protected/extensions/<ext>/assets` | Yii 以資料夾 mtime 決定發佈目錄；只改檔案內容仍會送出舊的已發佈副本 |
+| 任何 `.php` | `docker exec -i pos_php sh -c 'kill -USR2 1'` | dev4 opcache `revalidate_freq=60` |
+
+開測前先核對：在頁面取回實際載入的資產 URL，確認內容含本次改動的一段文字；不符就標 BLOCKED 並回報該 URL。
+
 ## 操作沒反應時先查這張表（工具限制 vs 產品缺陷）
 
 | 現象 | 真正原因 | 做法 |

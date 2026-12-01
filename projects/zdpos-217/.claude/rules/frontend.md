@@ -56,6 +56,7 @@ const { page, searchConfig } = recordPageConfig;
   ```bash
   POS_ACCOUNT=<分店帳號> POS_PASSWORD=<分店密碼> npx playwright test
   ```
+- **完成前必跑對應 spec**：改到 `js/components/**`、`css/components/**`、`protected/extensions/ztable/assets/**` 或 view 內 `<script>` 時，回報完成前在本機 dev4 跑對應的 `js/tests/e2e/<feature>*.spec.js` 並附通過數。Jest 用假 DOM，量不到 CSS 套用結果、版面與跨 `<script>` 區塊的作用域；這三類以 spec 的 computed style／bounding box 斷言與 `pageerror` 為準。後台頁（record／report）的 spec 用總店帳號加 `adminMode`。
 
 ## Progressive-loaded references
 
