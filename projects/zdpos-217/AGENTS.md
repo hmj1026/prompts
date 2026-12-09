@@ -11,7 +11,22 @@ Legacy POS web application on PHP 5.6 + Yii 1.1 with DDD layered architecture (`
   - Anonymous functions: Closures allowed; arrow functions `fn() =>` forbidden.
 - **Frontend POS State**: Global `POS` object is SSOT. New features use the existing AJAX wrappers, preferably `POS.list.ajaxPromise()` (never `fetch`, `axios`, `$.ajax`, `$.post`, `$.get`; core files that define the wrappers are exempt).
 - **Communication**: Reply and write code comments in **Traditional Chinese (正體中文)**; preserve technical and domain terms in English.
-- **Git Discipline**: Never auto-commit or auto-push. Use `/dhpk:smart-commit` or wait for human instructions.
+- **Git Discipline**: Never auto-commit or auto-push. Use `/dhpk:git-smart-commit` or wait for human instructions.
+
+## Rule Enforcement (rule -> what enforces it)
+
+| Rule | Enforced by |
+|------|-------------|
+| PHP 5.6: no `??`, no `fn() =>`, no scalar/return type hints | `phpcompat.xml` via `scripts/lint-php.sh` Stage 2 (Error) |
+| PHP 8.4: no implicit nullable `Type $x = null` | `phpcompat.xml` `RemovedImplicitlyNullableParam` (Error), **release/26.11.8 only**; develop is NOT ENFORCED yet (2026-12-04: no hit in `phpcompat.xml`). Fix: drop the hint, keep `= null`, document `@param Type\|null` |
+| No direct `\Yii::log()`; exceptions go through `ExceptionLogHelper` | `scripts/lint/LayerRules.php` `LAYER-YII-LOG` (Error), **release/26.11.8 only**; develop is NOT ENFORCED yet (2026-12-04: no hit in `LayerRules.php`). Tests in `LintPhpRulesTest` |
+| Do not write `sales_temp.temp_data` directly. A 分表暫存 order (`temp_data=''`) becomes 雙來源 and can no longer be resumed or moved (see `GLOSSARY.md` 暫存訂單) | `scripts/lint/LayerRules.php` `STD-SALES-TEMP-LEGACY-WRITE` (Error). Owner allowlist: `SALES_TEMP_WRITE_OWNERS`. Exception: inline `// lint-allow <code>: <reason> expires=YYYY-MM-DD approved-by=<name>`. Tests in `LintPhpRulesTest` |
+| Resume, table move and scan append must agree on the temp source format | `protected/tests/integration/Pos/PosControllerC19SourceFormatAgreementIntegrationTest.php` (integration). Split-bill prepare and table merge are known divergences, tracked separately |
+| JS unbound named function expressions | `scripts/lint/check-unbound-function-names.js` (pre-commit) |
+| MySQL named locks only via the guard | `scripts/lint/LayerRules.php` `STD-NAMED-LOCK` (Error) |
+| New frontend code: no raw `$.ajax` / `$.post` / `fetch` / `axios` | NOT ENFORCED. Many legacy call sites exist; needs a ratchet lint. Review only until then |
+
+Lint is incremental (`--working` / `--staged`): only changed lines are reported, so legacy code does not block unrelated commits.
 
 ## Quick Toolchain (Verified)
 

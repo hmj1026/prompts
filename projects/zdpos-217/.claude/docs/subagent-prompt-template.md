@@ -10,6 +10,8 @@ Referenced from `rules/tool-routing.md`. Sub-agents do NOT inherit project rules
 
 > "Before planning any new DB query, check `infrastructure/Repositories/` for an existing Repository that handles the target table. First grep: `grep -rl '<target_table>' infrastructure/Repositories/`; if nothing matches, enumerate via `cx overview infrastructure/Repositories/`. If a Repository is found, new queries go there via `queryBuilder()` — not in the Controller. Existing `createCommand()` in a Controller is legacy debt; presence does NOT permit new violations."
 
+> 規格或回報若要提出新的 helper／元件，先填「Laravel 對應：___／專案現有：___」再決定 API。Laravel 已有、專案已移植的（Query Toolkit 的 `insert`／`upsert`／`whereIn`、`DB::table()`、`Infrastructure\Support\Arr/Str/Date`）直接用；尚未移植的照 Laravel 的方法名與參數形狀做。手寫 `Builder::create()->setConnection()->setGrammar()` 會被 lint `STD-QUERY-BUILDER-ENTRY` 擋下。
+
 ## Remote log / PROD investigation tasks (any agent that runs `ssh vm1`, `ssh vm2`, `ssh dev`)
 
 > "Read-only. Pipe everything back: `ssh <host> 'bash -s' < script.sh` or `ssh <host> 'sudo -n awk -f /dev/stdin <log>' < prog.awk`; never write a file on the remote host, `/tmp` included. Never read a config or credential file whole: extract DB coordinates only with `grep -o \"mysql:host=[^;]*;dbname=[^;\\\"']*\"`. The local shell is zsh: quote every glob (`--include='*.php'`). Report every command you ran. Log paths and thresholds: `zdpos-environment` skill → `references/prod-observability.md`."
@@ -52,13 +54,15 @@ Referenced from `rules/tool-routing.md`. Sub-agents do NOT inherit project rules
 ### 驗證（只跑與改動相關的最小集合）
 - 語法：`php -l <file>`
 - 改到 `.php`：checkout 內有 `scripts/lint-php.sh` 時加跑 `bash scripts/lint-php.sh --working`，0 Error 才算通過（用法見 `scripts/lint/README.md`）；沒有這支腳本時，在「未驗證與風險」註明 N/A。
-- PHP：`bash protected/tests/scripts/run-tests.sh`
+- PHP：`bash protected/tests/scripts/run-tests.sh`。需要資料庫的模式（`file`、`integration`）在本機要帶 `ZDPOS_MYSQL_USER=root ZDPOS_MYSQL_PASSWORD=''`；只給空密碼、不指定使用者會在 `CREATE DATABASE` 被拒。輸出導到檔案再 `tail`，不接 pipe，以保留 exit code。
 - JS：`npm run test:js`；型別與 lint：`npm run typecheck`、`npm run lint`
 - 未跑的驗證必須明說，不可宣稱通過。
 
 ### 停止條件
 - 規格有歧義：停止，回報 BLOCKED 與具體問題，不自行猜測。
 - 同一驗證連續失敗 3 次：停止，回報 BLOCKED。
+- 任務要求與 lint 規則衝突（照任務做會被 lint 擋，照 lint 做會改變任務要求的行為）：停止，回報 BLOCKED，列出兩種做法各自的後果。不自行挑一邊，也不自行加 `lint-allow`（需要核准人）。
+- 正確的寫法被 lint 擋下時，不寫繞過規則的替代寫法（例如用 `str_replace` 取代直接拼接來閃過偵測）。回報規則誤判的具體片段，由協調者決定改規則或改寫法。
 
 ### 回報格式（協調者只讀這一段）
 ```

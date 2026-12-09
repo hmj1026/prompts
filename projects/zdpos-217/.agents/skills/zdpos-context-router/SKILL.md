@@ -26,6 +26,7 @@ description: zdpos-217 文件與跨 Agent 規範路由。Use when 查找 zdpos-2
 | **拆帳 QA 與結帳流程**：拆帳手動測試、結帳階段、收據驗證與名詞表 | `docs/qa/split-bill/QA-split-bill-checkout-manual.md`；分流：`docs/qa/split-bill/QA-split-bill-INDEX.md` | 名詞：`openspec/specs/split-bill-glossary/spec.md`、`docs/features/split-bill/vocabulary-drift.md` |
 | **任務與 Issue 追蹤**：臨時任務放 `.scratch/` vs 生命週期 spec 放 `openspec/` | `docs/agents/issue-tracker.md` | 涵蓋 `wayfinder`／`to-tickets` 票單格式 |
 | **測試規範與 Test Harness**：PHPUnit 測試分層、bootstrap、禁止反模式、已知紅燈 | `protected/tests/docs/TESTING_STANDARDS.md`；spec：`openspec/specs/test-harness/spec.md` | 已知紅燈查 `protected/tests/docs/KNOWN-FAILURES.md`（必要時 `git show dev:protected/tests/docs/KNOWN-FAILURES.md`） |
+| **供應商 PDF／CSV → Markdown**：eVoucher／每日對帳／Kick off 結構化 MD、`RESPONSE_CODES`、MD vs PDF 驗證 | skill `zdpos-vendor-spec-markdown`（實體：`prompts/.../zdpos-217/.agents/skills/`）；`zdpos-217` 為 symlink；範例 `.claude/attachments/20261208_2/` | 協作者 HTML 手冊見 `zdpos-doc-studio` |
 | **本地驗證與 Review 移交**：DB-backed profile 與隔離條件、`check:record`/`check:handoff`/`verify:review`、PHP 8.4 本機座標與索引 fallback | `.scratch/local-dev/docs/LOCAL_VERIFICATION.md` | 來源綁定驗證搭配 skill `zdpos-source-bound-verification` |
 | **本地 Workflow 適配**：使用 `implement`、`code-review` 或 `simplify` 前的本地設定 | `.scratch/local-dev/docs/skill-adapters.md` | — |
 | **Codebase 設計與 Bug 調查技能**：deep module／seam 設計；red-loop／5 階段根因調查 | 設計：skill `codebase-design`（受 `CODING_STANDARDS.md` 約束）；調查：skill `diagnosing-bugs` 或 `bug-investigation` | — |
