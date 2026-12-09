@@ -1,0 +1,23 @@
+{
+  "skill_name": "zdpos-vendor-spec-markdown",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "`.claude/attachments/20261208_2` 裡宜睿 eVoucher PDF 還沒轉成能給工程師用的 Markdown，請照 zdpos 規格書流程產出結構化 MD 並跑完整驗證。",
+      "expected_output": "eVoucher_For_POS_v2.7.1_TW.md 含 §3 API 表格與 §4.1 52 codes；ALL_verification_report.md 無 FAIL。",
+      "files": [".claude/attachments/20261208_2/eVoucher_For_POS_v2.7.1_TW.pdf"]
+    },
+    {
+      "id": 2,
+      "prompt": "每日對帳檔規格書 PDF 在 attachments 資料夾，幫我轉成 Markdown 表格（含 PDF 紅字必填欄），並用範例 CSV 驗證 11 必填。",
+      "expected_output": "每日對帳檔規格書_*.md 含 15 欄表；範例驗證報告通過或標註 CP950 vs UTF-8。",
+      "files": [".claude/attachments/20261208_2/每日對帳檔規格書_20241105.pdf"]
+    },
+    {
+      "id": 3,
+      "prompt": "重跑 `.claude/attachments/20261208_2` 全部 MD 與 PDF 一致性驗證，給我總表報告。",
+      "expected_output": "ALL_verification_report.md 更新；摘要 PASS/FAIL/WARN。",
+      "files": []
+    }
+  ]
+}
