@@ -6,11 +6,15 @@ Referenced from `rules/tool-routing.md`. Sub-agents do NOT inherit project rules
 
 > "Use `cx overview <file>` before any Read on files >200 lines. Use `cx definition --name X` to read specific functions."
 
+> 查 Yii action 的呼叫端只用 `bash scripts/find-action-callers.sh <controller> <action>`，並貼出完整輸出。不得只 grep `controller/action` 就回報「無呼叫端」；腳本 exit 1 時回報「repo 內查無」，不寫「沒有人使用」。
+
 ## DB / data-access tasks (any agent that queries, inserts, or updates a table)
 
 > "Before planning any new DB query, check `infrastructure/Repositories/` for an existing Repository that handles the target table. First grep: `grep -rl '<target_table>' infrastructure/Repositories/`; if nothing matches, enumerate via `cx overview infrastructure/Repositories/`. If a Repository is found, new queries go there via `queryBuilder()` — not in the Controller. Existing `createCommand()` in a Controller is legacy debt; presence does NOT permit new violations."
 
 > 規格或回報若要提出新的 helper／元件，先填「Laravel 對應：___／專案現有：___」再決定 API。Laravel 已有、專案已移植的（Query Toolkit 的 `insert`／`upsert`／`whereIn`、`DB::table()`、`Infrastructure\Support\Arr/Str/Date`）直接用；尚未移植的照 Laravel 的方法名與參數形狀做。手寫 `Builder::create()->setConnection()->setGrammar()` 會被 lint `STD-QUERY-BUILDER-ENTRY` 擋下。
+
+> 透過 `mysql-*-remote`／`mysql-dev-ro` MCP 唯讀查詢時，parser 會擋下 `PREPARE`／`EXECUTE`／`SET @x`（2026-12-08 實測），無法用伺服器端 prepared statement 驗證綁定。比對改寫前後的 SQL 結果集時，把佔位符換成跳脫後的字面值（字串加單引號並跳脫 `'` 與 `\`，整數不加引號），等同 Yii 在 emulate prepare 下實際送出的 SQL；新舊兩句各跑一次，比對筆數與內容。
 
 ## Remote log / PROD investigation tasks (any agent that runs `ssh vm1`, `ssh vm2`, `ssh dev`)
 

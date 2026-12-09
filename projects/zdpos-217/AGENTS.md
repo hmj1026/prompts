@@ -24,6 +24,8 @@ Legacy POS web application on PHP 5.6 + Yii 1.1 with DDD layered architecture (`
 | Resume, table move and scan append must agree on the temp source format | `protected/tests/integration/Pos/PosControllerC19SourceFormatAgreementIntegrationTest.php` (integration). Split-bill prepare and table merge are known divergences, tracked separately |
 | JS unbound named function expressions | `scripts/lint/check-unbound-function-names.js` (pre-commit) |
 | MySQL named locks only via the guard | `scripts/lint/LayerRules.php` `STD-NAMED-LOCK` (Error) |
+| Before claiming a Yii action has no caller, run the caller finder. Grepping `controller/action` misses relative URLs such as `url = "search"` | `scripts/find-action-callers.sh <controller> <action>` (single supported query). Exit 1 means none in the repo, not unused: check the prod access log |
+| `lint-php.sh --diff` only on a committed tree | `scripts/lint-php.sh` exits 2 when a target file has uncommitted changes. Pipeline test in `protected/tests/scripts/lint-pipeline-test.sh` |
 | New frontend code: no raw `$.ajax` / `$.post` / `fetch` / `axios` | NOT ENFORCED. Many legacy call sites exist; needs a ratchet lint. Review only until then |
 
 Lint is incremental (`--working` / `--staged`): only changed lines are reported, so legacy code does not block unrelated commits.
