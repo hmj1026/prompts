@@ -9,7 +9,7 @@ paths:
 
 ## Repository / Service
 
-Inject a Domain `Contracts/` role-noun interface (e.g. `ItemReportReader`, no `I` prefix / `Interface` suffix; ADR 0027 Decision B) into Domain Service, implemented by the Repository (not AR model directly). Service Layer owns transaction / validation / external API / rollback.
+Inject a Domain `Contracts/` interface (e.g. `ItemReportReader`) into Domain Service, implemented by the Repository (not AR model directly). Service Layer owns transaction / validation / external API / rollback.
 
 ## DB Query Layering (SQL location SSOT)
 
@@ -20,10 +20,6 @@ Inject a Domain `Contracts/` role-noun interface (e.g. `ItemReportReader`, no `I
 5. **No mirror-existing escape hatch**: neighbor using `createCommand()` is not justification — create a **V2 parallel method** with `queryBuilder()` if upgrading is impractical, and annotate the legacy method `@see xxxV2`.
 
 Toolkit prerequisite (unfamiliarity is not a fallback reason): read `docs/guides/query-toolkit-cookbook.md` + `docs/guides/query-toolkit-migration-guide.md`. Date helpers (`BuildsDateWheres` trait): `->whereDate('col', '>=|<=', 'YYYY-MM-DD')`. Spec: `infrastructure/AGENTS.md` "Database Query Toolkit".
-
-## Legacy UI Helper Freeze
-
-No new `new Ztool(` / `new Zaid(` / `new SelectOption(` / `new Zfilter(` / `extends ZbaseModule`. Option data → Repository `fetchXxxOptions()` or `AbstractEnum::toSelectOptions()`; input → `AbstractFormRequest`. `ZaidEx` (Path B sticky tables) is the only exception. See `docs/adr/0028-legacy-ui-helper-retirement.md`.
 
 ## Batch Mark-Processed Race (snapshot-then-blanket-UPDATE)
 
@@ -55,12 +51,13 @@ grep -rl "<target_table>" infrastructure/Repositories/
 
 ## Event Dispatch
 
-> Triggers `Yii::app()->eventDispatcher / EventDispatcher / VoucherUsedEvent / AbstractEvent / ListenerInterface / ShouldQueue / dispatchIf / dispatchUnless / until / flush / FakeEventDispatcher` → cookbook `docs/guides/event-dispatcher-cookbook.md` (3 種 listener 形式、Subscriber、Laravel API 對齊、ShouldQueue marker、同步限制、helper API、設計模式 cross-link)。
+> Triggers `EventDispatcher / VoucherUsedEvent / AbstractEvent / ListenerInterface / ShouldQueue / dispatchIf / dispatchUnless / until / flush / FakeEventDispatcher` → cookbook `docs/guides/event-dispatcher-cookbook.md` (3 種 listener 形式、Subscriber、Laravel API 對齊、ShouldQueue marker、同步限制、helper API、設計模式 cross-link)。
 >
 > Triggers `event-dispatcher-design-patterns / 集中注入 Bootstrap / 對稱安全護欄 / per-class reflection cache / snapshot restore trait` → reference `docs/guides/event-dispatcher-design-patterns.md` (6 個可重用設計模式，供日後 form-request / queue-job 等基礎元件重構參考)。
 
 **Hard rules**:
-- Dispatcher 入口 SSOT：`Yii::app()->eventDispatcher`（由 `Infrastructure\Events\EventDispatcherBootstrap::register()` 透過 `setPathOfAlias.php`（22 個 merchant config 共用進入點）+ `protected/tests/bootstrap.php` 集中注入）。**禁止** 自己 `new EventDispatcher()`（除單元測試）或在 Controller / Service 內 instantiate dispatcher。
+- 觸發入口：`XxxEvent::dispatch()`／`dispatchIf()`／`dispatchUnless()`，或建構子注入 `Infrastructure\Events\EventDispatcherInterface`。新寫的程式（各 `XxxController`、Domain、業務 Service、Repository、helper）不取用 `Yii::app()->eventDispatcher`；基底類別（`Controller`、`ZadminController`、`DataTableController`、`protected/zdnbase/`）與 Yii 接線屬基礎元件，略過不改；linter 不擋。Dispatcher 由 `EventDispatcherBootstrap::register()`（經 `setPathOfAlias.php` 與 `protected/tests/bootstrap.php`）集中注入。
+- 專案自行開發的程式（含各 `XxxController`）取用自製基礎元件，不取用 Yii 原生元件；基礎元件（framework、基底類別、Yii 接線）略過不改。對照表與原則 → `CODING_STANDARDS.md` §5.1。
 - Listener 註冊 SSOT：`EventDispatcherBootstrap::registerListeners()`。**禁止** 在 Controller `init()` / Service constructor 內呼叫 `listen()` / `subscribe()`。
 - Event 物件：繼承 `Infrastructure\Events\AbstractEvent`、放 `domain/{Module}/Events/`，payload 用 public properties。
 - Listener 類別：實作 `Infrastructure\Events\ListenerInterface`、放 `domain/{Module}/Listeners/`，`handle($event)` 內若觸發異常需呼叫 `ExceptionLogHelper::logCaughtExceptionToApplication()` 視性質 catch（fire-and-forget audit）或 propagate（critical path）。
@@ -95,8 +92,8 @@ grep -rl "<target_table>" infrastructure/Repositories/
 
 ## Validator / DI / Controller Response
 
-- Validator: `class XxxValidator extends CValidator`; rules: `['field', 'ext.validators.XxxValidator']`
-- DI: `Yii::app()->getComponent('orderService')`; config `'components' => ['orderService' => ['class' => 'app.services.OrderService']]`
+- Validator: 請求驗證用 `AbstractFormRequest::rules()`（見上節）。`class XxxValidator extends CValidator` 只用於 AR model 的 `rules()`。
+- DI: 建構子注入 Domain 介面，由 Controller（composition root）組裝。Domain／Service 內不呼叫 `Yii::app()->getComponent()`（`CODING_STANDARDS.md` §5.1）。
 - AJAX / API response shape is chosen by the **caller** — rule SSOT: `CODING_STANDARDS.md` §10. Summary:
 
 | Caller | Shape | Build with |

@@ -4,11 +4,7 @@ Legacy POS web application on PHP 5.6 + Yii 1.1 with DDD layered architecture (`
 
 ## Critical Constraints (Zero Tolerance)
 
-- **PHP 5.6 Compatibility**: Production runs PHP 5.6.40. Modern syntax causes fatal errors.
-  - Null coalescing: Use `isset($a) ? $a : $b` (never `??`).
-  - Type declarations: Use PHPDoc `@param` / `@return` (never scalar/return type hints).
-  - Arrays: Short syntax `[]` works on 5.6. For new or touched code, always use `[]` (style rule; scope per `CODING_STANDARDS.md` §1).
-  - Anonymous functions: Closures allowed; arrow functions `fn() =>` forbidden.
+- **PHP 5.6 Compatibility**: Production runs PHP 5.6.40; PHP 7.0+ syntax is a fatal error there. Write `isset($a) ? $a : $b`, PHPDoc types, closures, and `[]` arrays.
 - **Frontend POS State**: Global `POS` object is SSOT. New features use the existing AJAX wrappers, preferably `POS.list.ajaxPromise()` (never `fetch`, `axios`, `$.ajax`, `$.post`, `$.get`; core files that define the wrappers are exempt).
 - **Communication**: Reply and write code comments in **Traditional Chinese (正體中文)**; preserve technical and domain terms in English.
 - **Git Discipline**: Never auto-commit or auto-push. Use `/dhpk:git-smart-commit` or wait for human instructions.
@@ -23,21 +19,15 @@ Legacy POS web application on PHP 5.6 + Yii 1.1 with DDD layered architecture (`
 | Do not write `sales_temp.temp_data` directly. A 分表暫存 order (`temp_data=''`) becomes 雙來源 and can no longer be resumed or moved (see `GLOSSARY.md` 暫存訂單) | `scripts/lint/LayerRules.php` `STD-SALES-TEMP-LEGACY-WRITE` (Error). Owner allowlist: `SALES_TEMP_WRITE_OWNERS`. Exception: inline `// lint-allow <code>: <reason> expires=YYYY-MM-DD approved-by=<name>`. Tests in `LintPhpRulesTest` |
 | Resume, table move and scan append must agree on the temp source format | `protected/tests/integration/Pos/PosControllerC19SourceFormatAgreementIntegrationTest.php` (integration). Split-bill prepare and table merge are known divergences, tracked separately |
 | JS unbound named function expressions | `scripts/lint/check-unbound-function-names.js` (pre-commit) |
+| `ExceptionLogHelper` 只能以 `\application\helpers\ExceptionLogHelper` 或檔頭 `use` 引用；全域 `\ExceptionLogHelper` 不存在，執行時 Class not found | `scripts/lint/LayerRules.php` `STD-EXLOG-HELPER-FQN` (Error). Tests in `LintPhpRulesTest` |
 | MySQL named locks only via the guard | `scripts/lint/LayerRules.php` `STD-NAMED-LOCK` (Error) |
 | Before claiming a Yii action has no caller, run the caller finder. Grepping `controller/action` misses relative URLs such as `url = "search"` | `scripts/find-action-callers.sh <controller> <action>` (single supported query). Exit 1 means none in the repo, not unused: check the prod access log |
 | `lint-php.sh --diff` only on a committed tree | `scripts/lint-php.sh` exits 2 when a target file has uncommitted changes. Pipeline test in `protected/tests/scripts/lint-pipeline-test.sh` |
-| New frontend code: no raw `$.ajax` / `$.post` / `fetch` / `axios` | NOT ENFORCED. Many legacy call sites exist; needs a ratchet lint. Review only until then |
+| New frontend code: no raw `$.ajax` / `$.post` / `fetch` / `axios` | `eslint.config.js` `no-restricted-syntax` (Error) in the default tier. NOT ENFORCED in the tiers that switch it off (core wrapper files, `js/admin/**`, legacy files): review only there |
+| No `CommonHelper::isSpecificDB()`, direct `bc*` math, hand-assembled `Builder`, `new EventDispatcher()`, `I`/`Interface`-named domain ports, new legacy UI helpers (`Ztool`, `Zaid`, `SelectOption`, `Zfilter`, `ZbaseModule`) | `scripts/lint/LayerRules.php` `STD-SPECIFIC-DB`, `STD-BCMATH-DIRECT`, `STD-BUILDER-ASSEMBLY`, `STD-EVENT-DISPATCHER-NEW`, `STD-INTERFACE-NAME` (Error); `STD-LEGACY-UI-HELPER` (Warning). Each message names the replacement. Tests in `LintPhpRulesTest` |
+| New project-written code (each `XxxController` and its traits, Domain, business Service, Repository, helper) uses project-built base components instead of native Yii ones (table in `CODING_STANDARDS.md` §5.1); events go through `XxxEvent::dispatch()` or an injected `Infrastructure\Events\EventDispatcherInterface`. Base components are skipped, not adjusted and not rewritten: the Yii framework, base classes (`protected/components/Controller.php`, `ZadminController`, `DataTableController`, `protected/zdnbase/`) and Yii wiring. If no project component exists, add one under `infrastructure/` shaped like the Laravel API | NOT ENFORCED (review only), by the user's ruling of 2026-12-11: do not add a lint that blocks native Yii access. Existing related rules: `LAYER-DOMAIN-YII-APP` (Warning), `LAYER-DOMAIN-YII-COMPONENT` (Error, `domain/` only) |
 
 Lint is incremental (`--working` / `--staged`): only changed lines are reported, so legacy code does not block unrelated commits.
-
-## Quick Toolchain (Verified)
-
-- **PHP Test (All)**: `vendor/bin/phpunit -c protected/tests/phpunit.xml`
-- **PHP Test (Fast Pure Unit)**: `vendor/bin/phpunit -c protected/tests/phpunit-fast.xml`
-- **PHP Syntax Check**: `php -l <file>`
-- **Frontend Lint & Types**: `npm run lint` · `npm run typecheck`
-- **Frontend Unit Test (Jest)**: `npm run test:js`
-- **Frontend E2E Test (Playwright)**: `npm run test:e2e`
 
 ## Model & Tool Routing
 

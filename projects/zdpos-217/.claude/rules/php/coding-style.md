@@ -16,33 +16,14 @@ paths:
 - **「實質改寫」例外**：整方法 / 整檔重寫時，連帶清理該範圍內所有同類違規。**「實質改寫」= 重寫整個方法主體或整檔，非僅改幾行**。
 - 各節若有自動化工具或專屬豁免（array `.php-cs-fixer.php` 自動修、PHPUnit `testXxx` 命名豁免），於該節補述。
 
-## PHP 5.6 polyfills (no PHP 7+ stdlib)
+## PHP 5.6 polyfills
 
-| Forbidden | Use |
-|-----------|-----|
-| `random_bytes()` / `random_int()` | `openssl_random_pseudo_bytes()` |
-| `intdiv()` | `(int)($a / $b)` |
-| `dirname(__FILE__, N)` | nested `dirname()` |
-| `str_contains` / `str_starts_with` | `strpos` / `substr` |
-| `preg_replace_callback_array` | sequential `preg_replace_callback` |
-
-## Array Syntax (PHP 5.4+ short array only)
-
-Hard rule（依 §Scope Rule）：always `[]`, never `array()`。涵蓋 literal、預設參數、function 引數、PHPDoc 範例。
-
-| Forbidden | Correct |
-|-----------|---------|
-| `array('a', 'b')` | `['a', 'b']` |
-| `function f($opts = array())` | `function f($opts = [])` |
-| `array_merge(array(), $x)` | `array_merge([], $x)` |
-
-Auto-enforced by `.php-cs-fixer.php`（`'array_syntax' => ['syntax' => 'short']`）與 `phpcs.xml`（`Generic.Arrays.DisallowLongArraySyntax`）；commit 時 `php-cs-fixer fix` 會自動修正，但寫 code 時直接 `[]` 可省去 churn。
+`random_bytes()` → `openssl_random_pseudo_bytes()`；`intdiv()` → `(int)($a / $b)`；`dirname(__FILE__, N)` → 巢狀 `dirname()`；`str_contains` / `str_starts_with` → `strpos` / `substr`。禁用本身由 `phpcompat.xml` 把關，這裡只留替代寫法。
 
 ## Framework Access
 
 - Single key: `Yii::app()->request->getPost($key)` / `$this->Request->getPost($key)` (forbidden: `$_POST[$key]` / `$_GET[$key]`)
 - Whole POST array in Controller: `$_POST` is the **only allowed exception** (Yii 1.1 has no `getAll()`); Controller layer only, and only after detecting presence via `$this->Request->getPost($key)` first.
-- **Domain / Infrastructure layers (Request, Service, Repository)**: strictly forbid `$_POST` / `$_GET`. Request classes must receive an already-normalised array via constructor; do not read superglobals.
 - Models need `public static function model($className=__CLASS__) { return parent::model($className); }`
 - `queryRow()` returns `false` on miss (not null) — check with `!$result`
 
@@ -54,11 +35,6 @@ Before any string / array / date operation, **first check** `infrastructure/Supp
 - `Date`: startOfDay / endOfDay / normalizeYmd
 
 If the helper lacks the needed operation: **extend the helper**; manual concatenation in business code is forbidden.
-
-| Forbidden | Correct |
-|-----------|---------|
-| `$date . ' 00:00:00'` | `Date::startOfDay($date)` |
-| `$date . ' 23:59:59'` | `Date::endOfDay($date)` |
 
 ## Magic Values (DB column enums)
 
@@ -79,22 +55,6 @@ Code smell: `(string)$x === '0'` → use `$x == self::CONST_UNSELECTED` (loose c
 **字串常數同理**（依 §Scope Rule；既有 50+ 處 `checkPermission("x")` 不主動掃）：
 - Permission key 字面值（`$this->checkPermission("permission")`）、ACL marker（`'*individual'`）、sentinel 字串（`'PERMISSION_NOT_DEFINED'`）→ 收斂進對應模組的 class const（如 `MenuAccessPolicy::INDIVIDUAL_MARKER`、`zdn_menu::TYPE_CATEGORY`），不在多處重複裸字串。
 - JS↔PHP 共用常數須雙邊宣告 + parity test 鎖定（見 `js/tests/permission-save-format.test.js` 範式）。
-
-## Method Name Length
-
-Hard rule（依 §Scope Rule）：方法名稱不得超過 **32 字元**。
-
-背景：IDE（PHPStorm / IntelliJ）在方法名稱過長時會產生警告提示，影響開發體驗。
-
-**豁免**：PHPUnit 測試方法（`testXxx`）依 `test[Subject]_[Condition]_[ExpectedOutcome]` 命名慣例，允許超過 32 字元以保留可讀性。
-
-| 超標示例 | 修正方向 |
-|---------|---------|
-| `assertListenerClassNoArgConstructor` (35) | `assertListenerNoCtor` (20) |
-| `searchItemsForVoucherClassBuilder` (33) | `searchVoucherClassItems` (23) |
-| `rollbackVoucherHeadTrackForInsert` (33) | `rollbackVoucherHeadTrack` (24) |
-
-策略：刪去 `ForXxx` 後置、縮寫 `Constructor→Ctor`、省略已由類別名稱表達的模組詞。
 
 ## Variable Naming
 

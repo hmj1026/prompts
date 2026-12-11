@@ -20,7 +20,7 @@
 - **bash-guard 與多行腳本**：含引號的多行 Python／PHP 腳本先用 Write 寫到 scratchpad 再執行，不放進 heredoc（guard 會把 heredoc 內容當 shell 文字解析而擋下）。
 - **以命中清單做安全類盤點不是窮舉**：用 lint 或 grep 命中建立注入、越權這類盤點時，另派一個不看命中清單的獨立列舉（例如逐一列舉未登入可達 action，再看本體有無請求值進 SQL），兩邊取聯集；修一個 sink 後，同檔再以 sink 的形狀搜一次同型寫法。回報時寫明清單來源與該規則已知不偵測的樣態（`STD-SQL-INTERP` 的清單在 `scripts/lint/README.md`）。2026-12-08 曾因 `IN (" . $var . ")` 未被規則命中，漏掉一個未登入注入點。
 - **判定 action 是否有登入閘要追到基底類別**：`ZadminController::actionInit()`（ReportController 等開頭呼叫的 `parent::actionInit()`）兩個分支都會中止未登入請求；只看 action 本體會把這類 action 誤判為未登入可達。
-- **orca 派 Codex**：spec 第一段要求 worker 把任務全文與進度寫進 scratchpad 的 checkpoint 檔，每完成一段更新。收到 `Worker stopped without reporting` 時先看產出物（`git diff --stat`、輸出檔與測試 log 的時間戳）並自己重跑驗證指令驗收；確定沒做完才用 `orchestration send` 重送 spec。需要讀大檔（PosController、全 controller 列舉）的任務改派 Claude subagent。
+- **orca 派 Codex**：spec 第一段要求 worker 把任務全文與進度寫進 scratchpad 的 checkpoint 檔，每完成一段更新。收到 `Worker stopped without reporting` 時先看產出物（`git diff --stat`、輸出檔與測試 log 的時間戳）並自己重跑驗證指令驗收；確定沒做完才用 `orchestration send` 重送 spec。需要讀大檔（PosController、全 controller 列舉）的任務改派 Claude subagent。派工前先看 Codex 額度（worker 終端狀態列的 `5h`／`weekly` 剩餘）：weekly 低於 10% 時改派 Claude subagent；2026-12-09 曾在 weekly 剩 2% 時派出長任務，worker 寫完程式後停在用量上限，未送 `worker_done`。
 - **Sub-agent prompt template**: zdpos has a local copy at `.claude/docs/subagent-prompt-template.md` with project-specific source-reading boilerplate (DDD layer paths, Yii framework path, MySQL container) — paste the relevant block into every Explore / specialist agent prompt.
 
 ## Cross-references
